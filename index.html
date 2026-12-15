@@ -40,9 +40,18 @@
     <h3>Wallet</h3>
     <div id="ton-connect"></div>
     <p id="wallet-status">Wallet not connected</p>
+    </div>
+
+  <div class="card">
+    <h3>My NFTs</h3>
+    <div id="my-nfts">
+      <p>Connect your wallet to view your NFTs.</p>
+    </div>
   </div>
 
   <script>
+
+  
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
@@ -62,16 +71,83 @@
           buttonRootId: "ton-connect"
         });
 
-        tonConnectUI.onStatusChange(wallet => {
-          if (wallet) {
-            const address = wallet.account.address;
-            status.textContent =
-              "Connected: " + address.slice(0, 6) +
-              "…" + address.slice(-6);
-          } else {
-            status.textContent = "Wallet not connected";
-          }
-        });
+        
+tonConnectUI.onStatusChange(async wallet => {
+  const status = document.getElementById("wallet-status");
+  const container = document.getElementById("my-nfts");
+
+  if (!wallet) {
+    status.textContent = "Wallet not connected";
+    container.textContent = "Connect your wallet to view your NFTs.";
+    return;
+  }
+
+  const address = wallet.account.address;
+
+  status.textContent =
+    "Connected: " + address.slice(0, 6) +
+    "…" + address.slice(-6);
+
+  container.textContent = "Loading your NFTs...";
+
+  try {
+    const response = await fetch(
+      "https://tonapi.io/v2/accounts/" +
+      encodeURIComponent(address) + "/nfts?limit=50"
+    );
+
+    if (!response.ok) {
+      throw new Error("NFT API error: " + response.status);
+    }
+
+    const data = await response.json();
+    const nfts = data.nft_items || [];
+
+    container.replaceChildren();
+
+    if (nfts.length === 0) {
+      container.textContent = "No NFTs found in this wallet.";
+      return;
+    }
+
+    nfts.forEach(nft => {
+      const card = document.createElement("div");
+      card.style.cssText =
+        "background:#101923;padding:12px;margin:12px 0;border-radius:12px";
+
+      const name = document.createElement("h4");
+      name.textContent =
+        nft.metadata?.name || "Unnamed NFT";
+
+      const imageUrl =
+        nft.previews?.find(p => p.resolution === "500x500")?.url ||
+        nft.previews?.[0]?.url;
+
+      if (imageUrl && imageUrl.startsWith("https://")) {
+        const img = document.createElement("img");
+        img.src = imageUrl;
+        img.alt = name.textContent;
+        img.style.cssText =
+          "width:100%;max-width:220px;border-radius:10px";
+        card.appendChild(img);
+      }
+
+      const collection = document.createElement("p");
+      collection.textContent =
+        "Collection: " + (nft.collection?.name || "Unknown");
+
+      card.appendChild(name);
+      card.appendChild(collection);
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    container.textContent =
+      "Could not load NFTs: " + error.message;
+  }
+});
+
 
       } catch (error) {
         status.textContent = "Error: " + error.message;

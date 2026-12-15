@@ -1,85 +1,86 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TON NFT Market</title>
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; padding: 20px; background: #101923; color: #f4f7fb; }
-    .card { background: #1b2a39; border: 1px solid #304457; border-radius: 16px; padding: 16px; margin: 14px 0; }
-    h1 { font-size: 23px; margin: 4px 0 8px; }
-    p, small { color: #b7c5d3; line-height: 1.45; }
-    button { border: 0; border-radius: 12px; padding: 12px 15px; font-weight: 650; cursor: pointer; }
-    .primary { background: #38a6ff; color: #061521; width: 100%; }
-    .secondary { background: #2a4054; color: white; }
-    input, select { box-sizing: border-box; width: 100%; padding: 12px; margin: 7px 0 12px; border-radius: 10px; border: 1px solid #40576b; background: #101923; color: white; }
-    .muted { font-size: 12px; }
-    .pill { display:inline-block; padding:5px 9px; border-radius:20px; background:#25435a; font-size:12px; }
-    .notice { border-left: 3px solid #e8b44d; padding-left: 12px; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101923;
+      color: white;
+      font-family: system-ui;
+    }
+    .card {
+      background: #1b2a39;
+      padding: 18px;
+      border-radius: 16px;
+      margin: 15px 0;
+    }
+    button {
+      padding: 13px;
+      border: 0;
+      border-radius: 10px;
+      background: #38a6ff;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
-  <span class="pill">TON NETWORK</span>
+
   <h1>TON NFT Market</h1>
-  <p>Your non-custodial TON wallet stays under your control.</p>
 
   <div class="card">
     <h3>Wallet</h3>
     <div id="ton-connect"></div>
     <p id="wallet-status">Wallet not connected</p>
-    <small>Never enter your seed phrase or private key here.</small>
-  </div>
-
-  <div class="card">
-    <h3>NFT marketplace</h3>
-    <p class="notice">Demo catalogue only. Listings and actions below are placeholders until a verified marketplace/indexer and audited transaction flow are connected.</p>
-    <div id="listings">
-      <p><b>Example NFT #001</b><br><small>Demo listing · 2.5 TON</small></p>
-      <button class="secondary" disabled>Buy (not enabled)</button>
-      <hr>
-      <p><b>Example NFT #002</b><br><small>Demo listing · 4 TON</small></p>
-      <button class="secondary" disabled>Buy (not enabled)</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3>Sell an NFT</h3>
-    <label for="nft-address">NFT item address</label>
-    <input id="nft-address" placeholder="EQ...">
-    <label for="price">Asking price (TON)</label>
-    <input id="price" type="number" min="0" step="0.01" placeholder="e.g. 3.5">
-    <button class="secondary" disabled>Preview listing (not enabled)</button>
-    <p class="muted">A real listing flow must verify ownership and ask your wallet to sign the marketplace transaction.</p>
-  </div>
-
-  <div class="card">
-    <h3>Next steps</h3>
-    <p>Connect wallet authentication, verified NFT listings, marketplace contract transactions, purchase receipts, and anti-fraud checks before enabling trading.</p>
   </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
-    // Replace this with your deployed TonConnect manifest URL.
-  const manifestUrl = "https://gorikmur2008-hue.github.io/funpay-crypto-nft/tonconnect-manifest.json";
-    const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-      manifestUrl,
-      buttonRootId: "ton-connect"
-    });
+    async function initWallet() {
+      const status = document.getElementById("wallet-status");
 
-    tonConnectUI.onStatusChange(wallet => {
-      const el = document.getElementById("wallet-status");
-      if (wallet) {
-        const address = wallet.account.address;
-        el.textContent = "Connected: " + address.slice(0, 6) + "…" + address.slice(-6);
-      } else {
-        el.textContent = "Wallet not connected";
+      try {
+        if (!window.TON_CONNECT_UI) {
+          throw new Error("TON Connect library not loaded");
+        }
+
+        const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+          manifestUrl: "https://gorikmur2008-hue.github.io/funpay-crypto-nft/tonconnect-manifest.json",
+          buttonRootId: "ton-connect"
+        });
+
+        tonConnectUI.onStatusChange(wallet => {
+          if (wallet) {
+            const address = wallet.account.address;
+            status.textContent =
+              "Connected: " + address.slice(0, 6) +
+              "…" + address.slice(-6);
+          } else {
+            status.textContent = "Wallet not connected";
+          }
+        });
+
+      } catch (error) {
+        status.textContent = "Error: " + error.message;
+        console.error(error);
       }
-    });
+    }
+
+    initWallet();
   </script>
+
 </body>
 </html>

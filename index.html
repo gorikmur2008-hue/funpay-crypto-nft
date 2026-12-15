@@ -10,49 +10,146 @@
   <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
 
   <style>
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
       padding: 20px;
-      background: #101923;
-      color: white;
-      font-family: system-ui;
+      background: #071426;
+      color: #f0f6ff;
+      font-family: system-ui, sans-serif;
     }
-    .card {
-      background: #1b2a39;
-      padding: 18px;
-      border-radius: 16px;
-      margin: 15px 0;
+
+    .header {
+      padding: 20px 0;
+      text-align: center;
     }
-    button {
-      padding: 13px;
-      border: 0;
-      border-radius: 10px;
-      background: #38a6ff;
+
+    .logo {
+      color: #43b9ff;
+      font-size: 13px;
+      letter-spacing: 3px;
       font-weight: bold;
+    }
+
+    h1 {
+      font-size: 29px;
+      margin: 10px 0;
+    }
+
+    .subtitle {
+      color: #8ca9c8;
+      font-size: 14px;
+    }
+
+    .card {
+      background: #10233d;
+      border: 1px solid #1d4167;
+      padding: 18px;
+      border-radius: 18px;
+      margin: 16px 0;
+    }
+
+    h3 {
+      margin-top: 0;
+      color: #dceeff;
+    }
+
+    #wallet-status {
+      color: #55c5ff;
+      overflow-wrap: anywhere;
+    }
+
+    #my-nfts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 12px;
+    }
+
+    .nft-card {
+      background: #0a192d;
+      border: 1px solid #24476c;
+      border-radius: 14px;
+      padding: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .nft-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .nft-card h4 {
+      margin: 10px 0 5px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .nft-card p {
+      color: #8ca9c8;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .accent {
+      color: #43b9ff;
+    }
+
+    .footer {
+      text-align: center;
+      color: #65809e;
+      font-size: 12px;
+      padding: 20px;
+    }
+
+    .loading {
+      color: #43b9ff;
+      padding: 15px 0;
     }
   </style>
 </head>
+
 <body>
 
-  <h1>TON NFT Market</h1>
+  <div class="header">
+    <div class="logo">TON NETWORK</div>
+    <h1>TON NFT Market</h1>
+    <p class="subtitle">Your digital collection starts here.</p>
+  </div>
 
   <div class="card">
-    <h3>Wallet</h3>
+    <h3>My Wallet</h3>
     <div id="ton-connect"></div>
     <p id="wallet-status">Wallet not connected</p>
-    </div>
+  </div>
 
   <div class="card">
-    <h3>My NFTs</h3>
+    <h3>My Collection <span class="accent">✦</span></h3>
+    <p class="subtitle">Your NFTs on the TON blockchain</p>
     <div id="my-nfts">
-      <p>Connect your wallet to view your NFTs.</p>
+      <p class="subtitle">Connect your wallet to view NFTs.</p>
     </div>
   </div>
 
-  <script>
+  <div class="card">
+    <h3>Marketplace</h3>
+    <p class="subtitle">
+      Discover and manage your digital collectibles.
+    </p>
+    <p class="accent">Coming soon</p>
+  </div>
 
-  
+  <div class="footer">
+    TON NFT Market · Powered by TON Connect
+  </div>
+
+  <script>
     const tg = window.Telegram?.WebApp;
+
     if (tg) {
       tg.ready();
       tg.expand();
@@ -60,6 +157,7 @@
 
     async function initWallet() {
       const status = document.getElementById("wallet-status");
+      const container = document.getElementById("my-nfts");
 
       try {
         if (!window.TON_CONNECT_UI) {
@@ -71,83 +169,88 @@
           buttonRootId: "ton-connect"
         });
 
-        
-tonConnectUI.onStatusChange(async wallet => {
-  const status = document.getElementById("wallet-status");
-  const container = document.getElementById("my-nfts");
+        let lastAddress = "";
 
-  if (!wallet) {
-    status.textContent = "Wallet not connected";
-    container.textContent = "Connect your wallet to view your NFTs.";
-    return;
-  }
+        tonConnectUI.onStatusChange(async wallet => {
+          if (!wallet) {
+            lastAddress = "";
+            status.textContent = "Wallet not connected";
+            container.innerHTML =
+              "<p class='subtitle'>Connect your wallet to view NFTs.</p>";
+            return;
+          }
 
-  const address = wallet.account.address;
+          const address = wallet.account.address;
 
-  status.textContent =
-    "Connected: " + address.slice(0, 6) +
-    "…" + address.slice(-6);
+          status.textContent =
+            "Connected: " + address.slice(0, 6) +
+            "…" + address.slice(-6);
 
-  container.textContent = "Loading your NFTs...";
+          if (lastAddress === address) return;
+          lastAddress = address;
 
-  try {
-    const response = await fetch(
-      "https://tonapi.io/v2/accounts/" +
-      encodeURIComponent(address) + "/nfts?limit=50"
-    );
+          container.innerHTML =
+            "<p class='loading'>Loading your NFTs...</p>";
 
-    if (!response.ok) {
-      throw new Error("NFT API error: " + response.status);
-    }
+          try {
+            const response = await fetch(
+              "https://tonapi.io/v2/accounts/" +
+              encodeURIComponent(address) + "/nfts?limit=50"
+            );
 
-    const data = await response.json();
-    const nfts = data.nft_items || [];
+            if (!response.ok) {
+              throw new Error("API error: " + response.status);
+            }
 
-    container.replaceChildren();
+            const data = await response.json();
+            const nfts = data.nft_items || [];
 
-    if (nfts.length === 0) {
-      container.textContent = "No NFTs found in this wallet.";
-      return;
-    }
+            if (lastAddress !== address) return;
 
-    nfts.forEach(nft => {
-      const card = document.createElement("div");
-      card.style.cssText =
-        "background:#101923;padding:12px;margin:12px 0;border-radius:12px";
+            container.replaceChildren();
 
-      const name = document.createElement("h4");
-      name.textContent =
-        nft.metadata?.name || "Unnamed NFT";
+            if (nfts.length === 0) {
+              container.innerHTML =
+                "<p class='subtitle'>No NFTs found in this wallet.</p>";
+              return;
+            }
 
-      const imageUrl =
-        nft.previews?.find(p => p.resolution === "500x500")?.url ||
-        nft.previews?.[0]?.url;
+            nfts.forEach(nft => {
+              const card = document.createElement("div");
+              card.className = "nft-card";
 
-      if (imageUrl && imageUrl.startsWith("https://")) {
-        const img = document.createElement("img");
-        img.src = imageUrl;
-        img.alt = name.textContent;
-        img.style.cssText =
-          "width:100%;max-width:220px;border-radius:10px";
-        card.appendChild(img);
-      }
+              const imageUrl =
+                nft.previews?.find(p =>
+                  p.resolution === "500x500"
+                )?.url || nft.previews?.[0]?.url;
 
-      const collection = document.createElement("p");
-      collection.textContent =
-        "Collection: " + (nft.collection?.name || "Unknown");
+              if (imageUrl && imageUrl.startsWith("https://")) {
+                const img = document.createElement("img");
+                img.src = imageUrl;
+                img.alt = nft.metadata?.name || "NFT";
+                img.loading = "lazy";
+                card.appendChild(img);
+              }
 
-      card.appendChild(name);
-      card.appendChild(collection);
-      container.appendChild(card);
-    });
+              const name = document.createElement("h4");
+              name.textContent =
+                nft.metadata?.name || "Unnamed NFT";
 
-  } catch (error) {
-    console.error(error);
-    container.textContent =
-      "Could not load NFTs: " + error.message;
-  }
-});
+              const collection = document.createElement("p");
+              collection.textContent =
+                nft.collection?.name || "Unknown collection";
 
+              card.appendChild(name);
+              card.appendChild(collection);
+              container.appendChild(card);
+            });
+
+          } catch (error) {
+            console.error(error);
+            container.textContent =
+              "Could not load NFTs: " + error.message;
+          }
+        });
 
       } catch (error) {
         status.textContent = "Error: " + error.message;
